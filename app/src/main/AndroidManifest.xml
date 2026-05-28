@@ -2,7 +2,13 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <!-- Required for Firebase Auth and Firestore -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Required for push notifications on Android 13+ -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
     <application
+        android:name=".RoomioApplication"
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
@@ -33,8 +39,10 @@
 
         <activity android:name=".RegisterActivity" />
 
-        <activity android:name=".LandlordHomeActivity"/>
-        <activity android:name=".TenantHomeActivity" />
+        <activity android:name=".LandlordHomeActivity" android:exported="false" />
+        <activity android:name=".TenantHomeActivity" android:exported="false" />
+        <activity android:name=".ChatActivity" android:exported="false" />
+        <activity android:name=".PaymentActivity" android:exported="false" />
     </application>
 
 </manifest>

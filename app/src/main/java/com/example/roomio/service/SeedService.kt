@@ -1,7 +1,8 @@
-package com.example.roomio
+package com.example.roomio.service
+
 import com.google.firebase.firestore.FirebaseFirestore
-import com.example.roomio.service.generateStudents
-import com.example.roomio.service.generateListings
+import com.example.roomio.data.Listing
+import com.example.roomio.data.Student
 
 class SeedService {
 

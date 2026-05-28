@@ -28,7 +28,7 @@ class ListingAdapter(
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ListingViewHolder {
         val view = LayoutInflater.from(parent.context)
-            .inflate(R.layout.item_listing, parent, false)
+            .inflate(R.layout.item_landlord_listing, parent, false)
 
         return ListingViewHolder(view)
     }

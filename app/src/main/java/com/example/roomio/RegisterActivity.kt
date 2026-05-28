@@ -65,10 +65,15 @@ class RegisterActivity : AppCompatActivity() {
 
         Toast.makeText(this, "Creating account...", Toast.LENGTH_SHORT).show()
 
+        btnRegister.isEnabled = false
         mAuth.createUserWithEmailAndPassword(email, password)
             .addOnCompleteListener { task ->
+                btnRegister.isEnabled = true
                 if (task.isSuccessful) {
-                    val userId = mAuth.currentUser!!.uid
+                    val userId = mAuth.currentUser?.uid ?: run {
+                        Toast.makeText(this, "Registration error. Please try again.", Toast.LENGTH_SHORT).show()
+                        return@addOnCompleteListener
+                    }
                     val userMap = hashMapOf(
                         "name" to name,
                         "email" to email,

@@ -1,5 +1,6 @@
 package com.example.roomio
 
+import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
 import android.view.LayoutInflater
@@ -8,11 +9,15 @@ import android.view.ViewGroup
 import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.LinearLayout
+import com.bumptech.glide.Glide
+import com.bumptech.glide.load.resource.drawable.DrawableTransitionOptions
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
+import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.floatingactionbutton.FloatingActionButton
 
@@ -73,8 +78,7 @@ class LandlordHomeActivity : AppCompatActivity() {
 
         inquiriesAdapter = InquiriesAdapter { inquiryId ->
             viewModel.onReplyInquiry(inquiryId)
-            // TODO: Navigate to ChatActivity
-            Toast.makeText(this, "Reply to inquiry: $inquiryId", Toast.LENGTH_SHORT).show()
+            startActivity(Intent(this, ChatActivity::class.java))
         }
         rvInquiries.layoutManager = LinearLayoutManager(this)
         rvInquiries.adapter = inquiriesAdapter
@@ -117,16 +121,19 @@ class LandlordHomeActivity : AppCompatActivity() {
 
 // ─── Listings Adapter ────────────────────────────────────────────────────────
 
+private val LISTING_ITEM_DIFF = object : DiffUtil.ItemCallback<ListingItem>() {
+    override fun areItemsTheSame(a: ListingItem, b: ListingItem) = a.id == b.id
+    override fun areContentsTheSame(a: ListingItem, b: ListingItem) = a == b
+}
+
+private val INQUIRY_ITEM_DIFF = object : DiffUtil.ItemCallback<InquiryItem>() {
+    override fun areItemsTheSame(a: InquiryItem, b: InquiryItem) = a.id == b.id
+    override fun areContentsTheSame(a: InquiryItem, b: InquiryItem) = a == b
+}
+
 class ListingsAdapter(
     private val onEdit: (String) -> Unit
-) : RecyclerView.Adapter<ListingsAdapter.ViewHolder>() {
-
-    private var items: List<ListingItem> = emptyList()
-
-    fun submitList(list: List<ListingItem>) {
-        items = list
-        notifyDataSetChanged()
-    }
+) : ListAdapter<ListingItem, ListingsAdapter.ViewHolder>(LISTING_ITEM_DIFF) {
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
         val view = LayoutInflater.from(parent.context)
@@ -135,12 +142,11 @@ class ListingsAdapter(
     }
 
     override fun onBindViewHolder(holder: ViewHolder, position: Int) {
-        holder.bind(items[position])
+        holder.bind(getItem(position))
     }
 
-    override fun getItemCount() = items.size
-
     inner class ViewHolder(view: View) : RecyclerView.ViewHolder(view) {
+        private val ivImage: ImageView = view.findViewById(R.id.ivPropertyImage)
         private val tvName: TextView = view.findViewById(R.id.tvPropertyName)
         private val tvLocation: TextView = view.findViewById(R.id.tvLocation)
         private val tvPrice: TextView = view.findViewById(R.id.tvPrice)
@@ -161,6 +167,15 @@ class ListingsAdapter(
                 tvStatus.setBackgroundResource(R.drawable.tag_reserved_bg)
             }
 
+            val url = CloudinaryConfig.buildUrl(item.imageUrl, width = 180, height = 160)
+            Glide.with(ivImage)
+                .load(url.ifBlank { null })
+                .placeholder(R.color.border_gray)
+                .error(R.color.border_gray)
+                .transition(DrawableTransitionOptions.withCrossFade())
+                .centerCrop()
+                .into(ivImage)
+
             btnEdit.setOnClickListener { onEdit(item.id) }
         }
     }
@@ -170,18 +185,11 @@ class ListingsAdapter(
 
 class InquiriesAdapter(
     private val onReply: (String) -> Unit
-) : RecyclerView.Adapter<InquiriesAdapter.ViewHolder>() {
-
-    private var items: List<InquiryItem> = emptyList()
+) : ListAdapter<InquiryItem, InquiriesAdapter.ViewHolder>(INQUIRY_ITEM_DIFF) {
 
     private val avatarColors = listOf(
         "#9E9E9E", "#78909C", "#8D6E63", "#7986CB", "#4DB6AC"
     )
-
-    fun submitList(list: List<InquiryItem>) {
-        items = list
-        notifyDataSetChanged()
-    }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
         val view = LayoutInflater.from(parent.context)
@@ -190,10 +198,8 @@ class InquiriesAdapter(
     }
 
     override fun onBindViewHolder(holder: ViewHolder, position: Int) {
-        holder.bind(items[position], avatarColors[position % avatarColors.size])
+        holder.bind(getItem(position), avatarColors[position % avatarColors.size])
     }
-
-    override fun getItemCount() = items.size
 
     inner class ViewHolder(view: View) : RecyclerView.ViewHolder(view) {
         private val tvInitials: TextView = view.findViewById(R.id.tvAvatarInitials)

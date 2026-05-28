@@ -83,7 +83,8 @@ class ChatActivity : AppCompatActivity() {
         btnBack.setOnClickListener { finish() }
 
         btnSend.setOnClickListener {
-            val text = etMessage.text.toString()
+            val text = etMessage.text?.toString()?.trim().orEmpty()
+            if (text.isBlank()) return@setOnClickListener
             viewModel.sendMessage(text)
             etMessage.setText("")
         }
@@ -105,8 +106,14 @@ class ChatAdapter : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
     private var messages: List<ChatMessage> = emptyList()
 
     fun submitList(newList: List<ChatMessage>) {
+        val oldSize = messages.size
         messages = newList
-        notifyDataSetChanged()
+        if (newList.size > oldSize) {
+            // Only new items appended — avoid full rebind
+            notifyItemRangeInserted(oldSize, newList.size - oldSize)
+        } else {
+            notifyDataSetChanged()
+        }
     }
 
     override fun getItemViewType(position: Int): Int {

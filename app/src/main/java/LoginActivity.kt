@@ -34,10 +34,10 @@ class LoginActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_login)
 
+        // Init auth before setting click listeners to avoid NPE on fast taps
+        mAuth = FirebaseAuth.getInstance()
         initViews()
         setClickListeners()
-
-        mAuth = FirebaseAuth.getInstance()
     }
 
     private fun initViews() {
@@ -119,19 +119,22 @@ class LoginActivity : AppCompatActivity() {
     }
 
     private fun signInWithEmail(email: String, password: String) {
+        btnSignIn.isEnabled = false
         mAuth.signInWithEmailAndPassword(email, password)
             .addOnCompleteListener { task ->
+                btnSignIn.isEnabled = true
                 if (task.isSuccessful) {
-                    val userId = mAuth.currentUser!!.uid
+                    val userId = mAuth.currentUser?.uid ?: run {
+                        tilPassword.error = "Authentication error. Please try again."
+                        return@addOnCompleteListener
+                    }
 
-                    // Check role from Firestore
                     FirebaseFirestore.getInstance()
                         .collection("users")
                         .document(userId)
                         .get()
                         .addOnSuccessListener { document: DocumentSnapshot ->
                             val role = document.getString("role")
-
                             if (role == "landlord") {
                                 startActivity(Intent(this, LandlordHomeActivity::class.java))
                             } else {
@@ -142,16 +145,9 @@ class LoginActivity : AppCompatActivity() {
                         .addOnFailureListener {
                             Toast.makeText(this, "Failed to fetch user role", Toast.LENGTH_SHORT).show()
                         }
-
                 } else {
-                    tilPassword.error = task.exception?.message
+                    tilPassword.error = task.exception?.message ?: "Sign in failed"
                 }
             }
-    }
-
-    private fun navigateToHome() {
-        // TODO: Replace MainActivity with your home screen activity
-        // startActivity(Intent(this, MainActivity::class.java))
-        // finish()
     }
 }

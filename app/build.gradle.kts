@@ -50,6 +50,22 @@ dependencies {
     implementation("com.google.firebase:firebase-auth-ktx")
     implementation("com.google.firebase:firebase-firestore-ktx")
 
+    // Image loading
+    implementation("com.github.bumptech.glide:glide:4.16.0")
+
+    // Cloudinary Android SDK (upload + URL transforms)
+    implementation("com.cloudinary:cloudinary-android:3.0.2")
+
+    // DataStore for saved filter preferences
+    implementation("androidx.datastore:datastore-preferences:1.1.1")
+
+    // Coroutines (ViewModel + DataStore)
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3")
+    implementation("androidx.lifecycle:lifecycle-livedata-ktx:2.7.0")
+
+    // Fragment KTX (BottomSheetDialogFragment)
+    implementation("androidx.fragment:fragment-ktx:1.7.1")
+
     // UI / other
     implementation("de.hdodenhof:circleimageview:3.1.0")
     implementation("com.google.android.material:material:1.11.0")

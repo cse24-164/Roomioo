@@ -178,7 +178,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            app:passwordToggleEnabled="true"
+            app:endIconMode="password_toggle"
             app:boxStrokeColor="@color/border_gray"
             app:boxStrokeWidth="1dp"
             app:boxCornerRadiusTopStart="8dp"
@@ -195,39 +195,6 @@
                 android:textColor="@color/text_dark" />
 
         </com.google.android.material.textfield.TextInputLayout>
-
-        <!-- Spacer -->
-        <Space
-            android:layout_width="match_parent"
-            android:layout_height="24dp" />
-
-        <!-- Role Selection -->
-        <RadioGroup
-            android:id="@+id/rgRole"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:layout_marginBottom="16dp">
-
-            <RadioButton
-                android:id="@+id/rbTenant"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Tenant"
-                android:textColor="@color/text_dark"
-                android:checked="true"
-                android:buttonTint="@color/roomio_orange" />
-
-            <RadioButton
-                android:id="@+id/rbLandlord"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Landlord"
-                android:textColor="@color/text_dark"
-                android:layout_marginStart="24dp"
-                android:buttonTint="@color/roomio_orange" />
-
-        </RadioGroup>
 
         <!-- Spacer -->
         <Space

@@ -1,5 +1,9 @@
 package com.example.roomio
 
+import android.Manifest
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
@@ -7,13 +11,20 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageButton
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
+import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
+import com.bumptech.glide.Glide
+import com.bumptech.glide.load.resource.drawable.DrawableTransitionOptions
 import com.google.android.material.textfield.TextInputEditText
 
 class TenantHomeActivity : AppCompatActivity() {
@@ -22,10 +33,15 @@ class TenantHomeActivity : AppCompatActivity() {
 
     private lateinit var tvUserName: TextView
     private lateinit var etSearch: TextInputEditText
+    private lateinit var btnFilter: ImageButton
+    private lateinit var tvFilterBadge: TextView
     private lateinit var rvFeatured: RecyclerView
     private lateinit var rvNearby: RecyclerView
     private lateinit var tvSeeAll: TextView
     private lateinit var tvSeeAllNearby: TextView
+    private lateinit var sectionFeatured: LinearLayout
+    private lateinit var sectionNearby: LinearLayout
+    private lateinit var emptyState: LinearLayout
 
     // Category chips
     private lateinit var catAll: TextView
@@ -43,6 +59,9 @@ class TenantHomeActivity : AppCompatActivity() {
     private lateinit var featuredAdapter: FeaturedListingAdapter
     private lateinit var nearbyAdapter: NearbyListingAdapter
 
+    private val notificationPermissionLauncher =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { /* best-effort */ }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_tenant_home)
@@ -51,32 +70,37 @@ class TenantHomeActivity : AppCompatActivity() {
         setupRecyclerViews()
         observeViewModel()
         setupListeners()
+        requestNotificationPermission()
 
         viewModel.loadFromFirebase()
     }
 
     private fun initViews() {
-        tvUserName = findViewById(R.id.tvUserName)
-        etSearch = findViewById(R.id.etSearch)
-        rvFeatured = findViewById(R.id.rvFeatured)
-        rvNearby = findViewById(R.id.rvNearby)
-        tvSeeAll = findViewById(R.id.tvSeeAll)
-        tvSeeAllNearby = findViewById(R.id.tvSeeAllNearby)
-        catAll = findViewById(R.id.catAll)
-        catStudio = findViewById(R.id.catStudio)
-        catSingle = findViewById(R.id.catSingle)
-        catShared = findViewById(R.id.catShared)
-        catApartment = findViewById(R.id.catApartment)
-        navExplore = findViewById(R.id.navExplore)
-        navSaved = findViewById(R.id.navSaved)
-        navMessages = findViewById(R.id.navMessages)
-        navProfile = findViewById(R.id.navProfile)
+        tvUserName      = findViewById(R.id.tvUserName)
+        etSearch        = findViewById(R.id.etSearch)
+        btnFilter       = findViewById(R.id.btnFilter)
+        tvFilterBadge   = findViewById(R.id.tvFilterBadge)
+        rvFeatured      = findViewById(R.id.rvFeatured)
+        rvNearby        = findViewById(R.id.rvNearby)
+        tvSeeAll        = findViewById(R.id.tvSeeAll)
+        tvSeeAllNearby  = findViewById(R.id.tvSeeAllNearby)
+        sectionFeatured = findViewById(R.id.sectionFeatured)
+        sectionNearby   = findViewById(R.id.sectionNearby)
+        emptyState      = findViewById(R.id.emptyState)
+        catAll          = findViewById(R.id.catAll)
+        catStudio       = findViewById(R.id.catStudio)
+        catSingle       = findViewById(R.id.catSingle)
+        catShared       = findViewById(R.id.catShared)
+        catApartment    = findViewById(R.id.catApartment)
+        navExplore      = findViewById(R.id.navExplore)
+        navSaved        = findViewById(R.id.navSaved)
+        navMessages     = findViewById(R.id.navMessages)
+        navProfile      = findViewById(R.id.navProfile)
     }
 
     private fun setupRecyclerViews() {
         featuredAdapter = FeaturedListingAdapter { listing ->
-            // TODO: Navigate to ListingDetailActivity
-            Toast.makeText(this, "Tapped: ${listing.name}", Toast.LENGTH_SHORT).show()
+            openListingDetail(listing.id)
         }
         rvFeatured.layoutManager = LinearLayoutManager(
             this, LinearLayoutManager.HORIZONTAL, false
@@ -84,11 +108,17 @@ class TenantHomeActivity : AppCompatActivity() {
         rvFeatured.adapter = featuredAdapter
 
         nearbyAdapter = NearbyListingAdapter { listing ->
-            // TODO: Navigate to ListingDetailActivity
-            Toast.makeText(this, "Tapped: ${listing.name}", Toast.LENGTH_SHORT).show()
+            openListingDetail(listing.id)
         }
         rvNearby.layoutManager = LinearLayoutManager(this)
         rvNearby.adapter = nearbyAdapter
+    }
+
+    private fun openListingDetail(listingId: String) {
+        startActivity(
+            Intent(this, ListingDetailActivity::class.java)
+                .putExtra("listing_id", listingId)
+        )
     }
 
     private fun observeViewModel() {
@@ -97,6 +127,15 @@ class TenantHomeActivity : AppCompatActivity() {
             featuredAdapter.submitList(state.featuredListings)
             nearbyAdapter.submitList(state.nearbyListings)
             updateCategoryUI(state.selectedCategory)
+
+            val showEmpty = state.isEmpty && !state.isLoading
+            emptyState.visibility      = if (showEmpty) View.VISIBLE else View.GONE
+            sectionFeatured.visibility = if (showEmpty) View.GONE    else View.VISIBLE
+            rvFeatured.visibility      = if (showEmpty) View.GONE    else View.VISIBLE
+            sectionNearby.visibility   = if (showEmpty) View.GONE    else View.VISIBLE
+            rvNearby.visibility        = if (showEmpty) View.GONE    else View.VISIBLE
+
+            updateFilterBadge(state.activeFilterCount)
         }
     }
 
@@ -109,10 +148,12 @@ class TenantHomeActivity : AppCompatActivity() {
             }
         })
 
-        catAll.setOnClickListener { viewModel.onCategorySelected("All") }
-        catStudio.setOnClickListener { viewModel.onCategorySelected("Studio") }
-        catSingle.setOnClickListener { viewModel.onCategorySelected("Single Room") }
-        catShared.setOnClickListener { viewModel.onCategorySelected("Shared") }
+        btnFilter.setOnClickListener { showFilterSheet() }
+
+        catAll.setOnClickListener       { viewModel.onCategorySelected("All") }
+        catStudio.setOnClickListener    { viewModel.onCategorySelected("Studio") }
+        catSingle.setOnClickListener    { viewModel.onCategorySelected("Single Room") }
+        catShared.setOnClickListener    { viewModel.onCategorySelected("Shared") }
         catApartment.setOnClickListener { viewModel.onCategorySelected("Apartment") }
 
         tvSeeAll.setOnClickListener {
@@ -122,25 +163,47 @@ class TenantHomeActivity : AppCompatActivity() {
             Toast.makeText(this, "See all nearby", Toast.LENGTH_SHORT).show()
         }
 
-        navExplore.setOnClickListener { /* already here */ }
-        navSaved.setOnClickListener {
-            Toast.makeText(this, "Saved", Toast.LENGTH_SHORT).show()
+        navExplore.setOnClickListener  { /* already here */ }
+        navSaved.setOnClickListener    { Toast.makeText(this, "Saved", Toast.LENGTH_SHORT).show() }
+        navMessages.setOnClickListener { startActivity(Intent(this, ChatActivity::class.java)) }
+        navProfile.setOnClickListener  { Toast.makeText(this, "Profile", Toast.LENGTH_SHORT).show() }
+    }
+
+    private fun showFilterSheet() {
+        val currentFilter = viewModel.activeFilter.value ?: return
+        FilterBottomSheetFragment.newInstance(
+            filter  = currentFilter,
+            onApply = { filter -> viewModel.applyFilter(filter) },
+            onClear = { viewModel.clearFilter() }
+        ).show(supportFragmentManager, "filter")
+    }
+
+    private fun updateFilterBadge(count: Int) {
+        if (count > 0) {
+            tvFilterBadge.text       = count.toString()
+            tvFilterBadge.visibility = View.VISIBLE
+        } else {
+            tvFilterBadge.visibility = View.GONE
         }
-        navMessages.setOnClickListener {
-            startActivity(android.content.Intent(this, ChatActivity::class.java))
-        }
-        navProfile.setOnClickListener {
-            Toast.makeText(this, "Profile", Toast.LENGTH_SHORT).show()
+    }
+
+    private fun requestNotificationPermission() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
+                != PackageManager.PERMISSION_GRANTED
+            ) {
+                notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
         }
     }
 
     private fun updateCategoryUI(selected: String) {
         val categories = mapOf(
-            "All" to catAll,
-            "Studio" to catStudio,
+            "All"         to catAll,
+            "Studio"      to catStudio,
             "Single Room" to catSingle,
-            "Shared" to catShared,
-            "Apartment" to catApartment
+            "Shared"      to catShared,
+            "Apartment"   to catApartment
         )
         categories.forEach { (name, view) ->
             if (name == selected) {
@@ -156,16 +219,14 @@ class TenantHomeActivity : AppCompatActivity() {
 
 // ─── Featured Adapter ────────────────────────────────────────────────────────
 
+private val TENANT_LISTING_DIFF = object : DiffUtil.ItemCallback<TenantListing>() {
+    override fun areItemsTheSame(a: TenantListing, b: TenantListing) = a.id == b.id
+    override fun areContentsTheSame(a: TenantListing, b: TenantListing) = a == b
+}
+
 class FeaturedListingAdapter(
     private val onClick: (TenantListing) -> Unit
-) : RecyclerView.Adapter<FeaturedListingAdapter.ViewHolder>() {
-
-    private var items: List<TenantListing> = emptyList()
-
-    fun submitList(list: List<TenantListing>) {
-        items = list
-        notifyDataSetChanged()
-    }
+) : ListAdapter<TenantListing, FeaturedListingAdapter.ViewHolder>(TENANT_LISTING_DIFF) {
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
         val view = LayoutInflater.from(parent.context)
@@ -174,21 +235,30 @@ class FeaturedListingAdapter(
     }
 
     override fun onBindViewHolder(holder: ViewHolder, position: Int) {
-        holder.bind(items[position])
+        holder.bind(getItem(position))
     }
 
-    override fun getItemCount() = items.size
-
     inner class ViewHolder(view: View) : RecyclerView.ViewHolder(view) {
-        private val tvName: TextView = view.findViewById(R.id.tvPropertyName)
+        private val ivImage: ImageView  = view.findViewById(R.id.ivPropertyImage)
+        private val tvName: TextView    = view.findViewById(R.id.tvPropertyName)
         private val tvLocation: TextView = view.findViewById(R.id.tvLocation)
-        private val tvPrice: TextView = view.findViewById(R.id.tvPrice)
+        private val tvPrice: TextView   = view.findViewById(R.id.tvPrice)
         private val btnFavorite: ImageButton = view.findViewById(R.id.btnFavorite)
 
         fun bind(item: TenantListing) {
-            tvName.text = item.name
+            tvName.text     = item.name
             tvLocation.text = item.location
-            tvPrice.text = item.price
+            tvPrice.text    = item.price
+
+            val url = CloudinaryConfig.buildUrl(item.imageUrl, width = 400, height = 260)
+            Glide.with(ivImage)
+                .load(url.ifBlank { null })
+                .placeholder(R.color.border_gray)
+                .error(R.color.border_gray)
+                .transition(DrawableTransitionOptions.withCrossFade())
+                .centerCrop()
+                .into(ivImage)
+
             itemView.setOnClickListener { onClick(item) }
             btnFavorite.setOnClickListener {
                 Toast.makeText(itemView.context, "Saved!", Toast.LENGTH_SHORT).show()
@@ -201,14 +271,7 @@ class FeaturedListingAdapter(
 
 class NearbyListingAdapter(
     private val onClick: (TenantListing) -> Unit
-) : RecyclerView.Adapter<NearbyListingAdapter.ViewHolder>() {
-
-    private var items: List<TenantListing> = emptyList()
-
-    fun submitList(list: List<TenantListing>) {
-        items = list
-        notifyDataSetChanged()
-    }
+) : ListAdapter<TenantListing, NearbyListingAdapter.ViewHolder>(TENANT_LISTING_DIFF) {
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
         val view = LayoutInflater.from(parent.context)
@@ -217,22 +280,31 @@ class NearbyListingAdapter(
     }
 
     override fun onBindViewHolder(holder: ViewHolder, position: Int) {
-        holder.bind(items[position])
+        holder.bind(getItem(position))
     }
 
-    override fun getItemCount() = items.size
-
     inner class ViewHolder(view: View) : RecyclerView.ViewHolder(view) {
-        private val tvName: TextView = view.findViewById(R.id.tvPropertyName)
+        private val ivImage: ImageView   = view.findViewById(R.id.ivPropertyImage)
+        private val tvName: TextView     = view.findViewById(R.id.tvPropertyName)
         private val tvLocation: TextView = view.findViewById(R.id.tvLocation)
-        private val tvPrice: TextView = view.findViewById(R.id.tvPrice)
-        private val tvBadge: TextView = view.findViewById(R.id.tvBadge)
+        private val tvPrice: TextView    = view.findViewById(R.id.tvPrice)
+        private val tvBadge: TextView    = view.findViewById(R.id.tvBadge)
 
         fun bind(item: TenantListing) {
-            tvName.text = item.name
+            tvName.text     = item.name
             tvLocation.text = item.location
-            tvPrice.text = item.price
-            tvBadge.text = item.status
+            tvPrice.text    = item.price
+            tvBadge.text    = item.status
+
+            val url = CloudinaryConfig.buildUrl(item.imageUrl, width = 180, height = 160)
+            Glide.with(ivImage)
+                .load(url.ifBlank { null })
+                .placeholder(R.color.border_gray)
+                .error(R.color.border_gray)
+                .transition(DrawableTransitionOptions.withCrossFade())
+                .centerCrop()
+                .into(ivImage)
+
             itemView.setOnClickListener { onClick(item) }
         }
     }

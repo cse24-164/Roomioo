@@ -8,6 +8,6 @@ data class Listing(
     val availableDate: String = "",
     val description: String = "",
     val imageUrl: String = "",
-    var isReserved: Boolean = false,
+    val isReserved: Boolean = false,
     val landlordId: String = ""
 )

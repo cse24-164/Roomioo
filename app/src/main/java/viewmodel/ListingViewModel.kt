@@ -10,28 +10,27 @@ class ListingViewModel : ViewModel() {
 
     private val repository = ListingRepository()
 
-    private val _listing = MutableLiveData<Listing>()
-    val listing: LiveData<Listing> = _listing
-
+    private val _listing = MutableLiveData<Listing?>()
+    val listing: LiveData<Listing?> = _listing
 
     fun loadListing(id: String) {
         repository.getListingById(id) { result ->
-            _listing.value = result
+            _listing.postValue(result)
         }
     }
 
-    fun reserveListing(): Boolean {
-        val current = _listing.value ?: return false
-
-        return if (!current.isReserved) {
-            repository.reserveListing(current.id) { success ->
-                if (success) {
-                    _listing.postValue(current.copy(isReserved = true))
-                }
+    // Async reservation with result callback — the old sync version was incorrect
+    fun reserveListing(onResult: (Boolean) -> Unit) {
+        val current = _listing.value
+        if (current == null || current.isReserved) {
+            onResult(false)
+            return
+        }
+        repository.reserveListing(current.id) { success ->
+            if (success) {
+                _listing.postValue(current.copy(isReserved = true))
             }
-            true
-        } else {
-            false
+            onResult(success)
         }
     }
 }
