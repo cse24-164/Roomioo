@@ -50,7 +50,7 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:paddingTop="64dp"
-        android:paddingBottom="16dp"
+        android:paddingBottom="76dp"
         android:clipToPadding="false">
 
         <LinearLayout
@@ -540,6 +540,13 @@
 
                     </LinearLayout>
 
+                    <!-- Card details container (hidden when Mobile Money selected) -->
+                    <LinearLayout
+                        android:id="@+id/layoutCardFields"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical">
+
                     <!-- Cardholder Name -->
                     <TextView
                         android:layout_width="wrap_content"
@@ -699,6 +706,8 @@
                         </LinearLayout>
 
                     </LinearLayout>
+
+                    </LinearLayout><!-- end layoutCardFields -->
 
                     <!-- Divider -->
                     <View

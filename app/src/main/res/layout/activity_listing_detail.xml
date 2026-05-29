@@ -1,168 +1,374 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView
+<androidx.constraintlayout.widget.ConstraintLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="#F7F7F7">
 
-    <LinearLayout
-        android:orientation="vertical"
+    <!-- Scrollable Content -->
+    <androidx.core.widget.NestedScrollView
+        android:id="@+id/scrollView"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content">
+        android:layout_height="0dp"
+        android:paddingBottom="8dp"
+        android:clipToPadding="false"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintBottom_toTopOf="@id/bottomBar"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent">
 
-        <!-- Image -->
-        <ImageView
-            android:id="@+id/listingImage"
-            android:layout_width="match_parent"
-            android:layout_height="220dp"
-            android:scaleType="centerCrop"
-            android:contentDescription="Listing image"
-            android:src="@android:drawable/ic_menu_gallery" />
-
-        <!-- Content -->
         <LinearLayout
-            android:padding="16dp"
             android:orientation="vertical"
             android:layout_width="match_parent"
             android:layout_height="wrap_content">
 
-            <!-- Title -->
-            <TextView
-                android:id="@+id/title"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Modern Studio in Village"
-                android:textSize="20sp"
-                android:textStyle="bold"
-                android:textColor="#222" />
-
-            <!-- Location -->
-            <TextView
-                android:id="@+id/location"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Green Valley, Gaborone"
-                android:textSize="14sp"
-                android:textColor="#777"
-                android:layout_marginTop="4dp" />
-
-            <!-- Price -->
-            <TextView
-                android:id="@+id/price"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="P3,500 / month"
-                android:textSize="18sp"
-                android:textColor="#F2994A"
-                android:textStyle="bold"
-                android:layout_marginTop="8dp" />
-
-            <!-- Extra Info -->
-            <TextView
-                android:id="@+id/deposit"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Deposit: P3,500"
-                android:textSize="14sp"
-                android:layout_marginTop="4dp" />
-
-            <TextView
-                android:id="@+id/availability"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Available from: 1 Oct 2026"
-                android:textSize="14sp" />
-
-            <!-- About -->
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="About this space"
-                android:textStyle="bold"
-                android:textSize="16sp"
-                android:layout_marginTop="16dp" />
-
-            <TextView
-                android:id="@+id/description"
+            <!-- Hero Image -->
+            <FrameLayout
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="Experience the perfect blend of modern comfort..."
-                android:textSize="14sp"
-                android:textColor="#555" />
+                android:layout_height="280dp">
 
-            <!-- Amenities -->
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="What this place offers"
-                android:textStyle="bold"
-                android:textSize="16sp"
-                android:layout_marginTop="16dp" />
+                <ImageView
+                    android:id="@+id/listingImage"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:scaleType="centerCrop"
+                    android:contentDescription="Listing image"
+                    android:src="@color/border_gray" />
 
-            <GridLayout
-                android:columnCount="2"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content">
+                <!-- Gradient overlay -->
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:background="@drawable/image_overlay_gradient" />
 
-                <androidx.cardview.widget.CardView
+                <!-- Back button -->
+                <ImageButton
+                    android:id="@+id/btnBack"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:layout_margin="16dp"
+                    android:background="@drawable/circle_white_bg"
+                    android:src="@drawable/ic_arrow_back"
+                    android:padding="8dp"
+                    android:elevation="6dp"
+                    android:contentDescription="Back" />
+
+                <!-- Status badge -->
+                <TextView
+                    android:id="@+id/tvStatusBadge"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_margin="8dp"
-                    app:cardCornerRadius="12dp">
+                    android:layout_gravity="top|end"
+                    android:layout_margin="16dp"
+                    android:text="Available"
+                    android:textColor="#FFFFFF"
+                    android:textSize="12sp"
+                    android:textStyle="bold"
+                    android:paddingHorizontal="12dp"
+                    android:paddingVertical="5dp"
+                    android:background="@drawable/tag_available_bg"
+                    android:elevation="6dp" />
+
+            </FrameLayout>
+
+            <!-- Title card (overlapping image) -->
+            <androidx.cardview.widget.CardView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginHorizontal="16dp"
+                android:layout_marginTop="-20dp"
+                app:cardCornerRadius="16dp"
+                app:cardElevation="6dp"
+                app:cardBackgroundColor="@color/white">
+
+                <LinearLayout
+                    android:orientation="vertical"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:padding="16dp">
+
+                    <TextView
+                        android:id="@+id/title"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="Modern Studio in Village"
+                        android:textSize="20sp"
+                        android:textStyle="bold"
+                        android:textColor="@color/text_dark" />
+
+                    <!-- Location row -->
+                    <LinearLayout
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical"
+                        android:layout_marginTop="6dp">
+
+                        <ImageView
+                            android:layout_width="14dp"
+                            android:layout_height="14dp"
+                            android:src="@drawable/ic_location_pin"
+                            app:tint="@color/roomio_orange" />
+
+                        <TextView
+                            android:id="@+id/location"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Green Valley, Gaborone"
+                            android:textSize="14sp"
+                            android:textColor="@color/text_gray"
+                            android:layout_marginStart="4dp" />
+
+                    </LinearLayout>
+
+                    <!-- Price row -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical"
+                        android:layout_marginTop="12dp">
+
+                        <TextView
+                            android:id="@+id/price"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="P 3,500"
+                            android:textSize="24sp"
+                            android:textColor="@color/roomio_orange"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text=" /month"
+                            android:textSize="13sp"
+                            android:textColor="@color/text_gray" />
+
+                    </LinearLayout>
+
+                </LinearLayout>
+
+            </androidx.cardview.widget.CardView>
+
+            <!-- Info chips card -->
+            <androidx.cardview.widget.CardView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginHorizontal="16dp"
+                android:layout_marginTop="12dp"
+                app:cardCornerRadius="12dp"
+                app:cardElevation="2dp"
+                app:cardBackgroundColor="@color/white">
+
+                <LinearLayout
+                    android:orientation="horizontal"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:padding="16dp">
+
+                    <LinearLayout
+                        android:orientation="vertical"
+                        android:layout_width="0dp"
+                        android:layout_weight="1"
+                        android:layout_height="wrap_content"
+                        android:gravity="center">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Deposit"
+                            android:textSize="11sp"
+                            android:textColor="@color/hint_gray" />
+
+                        <TextView
+                            android:id="@+id/deposit"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="P 3,500"
+                            android:textSize="15sp"
+                            android:textStyle="bold"
+                            android:textColor="@color/text_dark"
+                            android:layout_marginTop="2dp" />
+
+                    </LinearLayout>
+
+                    <View
+                        android:layout_width="1dp"
+                        android:layout_height="40dp"
+                        android:layout_gravity="center_vertical"
+                        android:background="@color/border_gray" />
+
+                    <LinearLayout
+                        android:orientation="vertical"
+                        android:layout_width="0dp"
+                        android:layout_weight="1"
+                        android:layout_height="wrap_content"
+                        android:gravity="center">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Available From"
+                            android:textSize="11sp"
+                            android:textColor="@color/hint_gray" />
+
+                        <TextView
+                            android:id="@+id/availability"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="1 Oct 2026"
+                            android:textSize="15sp"
+                            android:textStyle="bold"
+                            android:textColor="@color/text_dark"
+                            android:layout_marginTop="2dp" />
+
+                    </LinearLayout>
+
+                </LinearLayout>
+
+            </androidx.cardview.widget.CardView>
+
+            <!-- Description card -->
+            <androidx.cardview.widget.CardView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginHorizontal="16dp"
+                android:layout_marginTop="12dp"
+                app:cardCornerRadius="12dp"
+                app:cardElevation="2dp"
+                app:cardBackgroundColor="@color/white">
+
+                <LinearLayout
+                    android:orientation="vertical"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:padding="16dp">
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:padding="16dp"
-                        android:text="WiFi" />
+                        android:text="About this space"
+                        android:textStyle="bold"
+                        android:textSize="16sp"
+                        android:textColor="@color/text_dark" />
 
-                </androidx.cardview.widget.CardView>
+                    <TextView
+                        android:id="@+id/description"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="Experience the perfect blend of modern comfort..."
+                        android:textSize="14sp"
+                        android:textColor="#555"
+                        android:lineSpacingMultiplier="1.5"
+                        android:layout_marginTop="8dp" />
 
-                <androidx.cardview.widget.CardView
-                    android:layout_width="wrap_content"
+                </LinearLayout>
+
+            </androidx.cardview.widget.CardView>
+
+            <!-- Amenities card -->
+            <androidx.cardview.widget.CardView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginHorizontal="16dp"
+                android:layout_marginTop="12dp"
+                android:layout_marginBottom="16dp"
+                app:cardCornerRadius="12dp"
+                app:cardElevation="2dp"
+                app:cardBackgroundColor="@color/white">
+
+                <LinearLayout
+                    android:orientation="vertical"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_margin="8dp"
-                    app:cardCornerRadius="12dp">
+                    android:padding="16dp">
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:padding="16dp"
-                        android:text="Security" />
+                        android:text="What this place offers"
+                        android:textStyle="bold"
+                        android:textSize="16sp"
+                        android:textColor="@color/text_dark" />
 
-                </androidx.cardview.widget.CardView>
+                    <LinearLayout
+                        android:orientation="horizontal"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp">
 
-            </GridLayout>
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="📶  WiFi"
+                            android:textSize="13sp"
+                            android:textColor="#444"
+                            android:paddingHorizontal="14dp"
+                            android:paddingVertical="7dp"
+                            android:background="@drawable/amenity_chip_bg"
+                            android:layout_marginEnd="8dp" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="🔒  Security"
+                            android:textSize="13sp"
+                            android:textColor="#444"
+                            android:paddingHorizontal="14dp"
+                            android:paddingVertical="7dp"
+                            android:background="@drawable/amenity_chip_bg"
+                            android:layout_marginEnd="8dp" />
+
+                    </LinearLayout>
+
+                </LinearLayout>
+
+            </androidx.cardview.widget.CardView>
 
         </LinearLayout>
 
-        <!-- Bottom Bar -->
-        <LinearLayout
-            android:orientation="horizontal"
-            android:padding="12dp"
-            android:background="#FFFFFF"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content">
+    </androidx.core.widget.NestedScrollView>
 
-            <Button
-                android:id="@+id/messageBtn"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:text="Message"
-                android:layout_weight="1" />
+    <!-- Sticky bottom action bar -->
+    <LinearLayout
+        android:id="@+id/bottomBar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:paddingHorizontal="16dp"
+        android:paddingVertical="12dp"
+        android:background="@color/white"
+        android:elevation="8dp"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent">
 
-            <Button
-                android:id="@+id/reserveBtn"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:text="Reserve Now"
-                android:backgroundTint="#F2994A"
-                android:textColor="#FFFFFF"
-                android:layout_weight="1" />
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/messageBtn"
+            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+            android:layout_width="0dp"
+            android:layout_height="50dp"
+            android:text="Message"
+            android:layout_weight="1"
+            android:layout_marginEnd="8dp"
+            app:strokeColor="@color/roomio_orange"
+            app:strokeWidth="1.5dp"
+            android:textColor="@color/roomio_orange"
+            android:textSize="14sp" />
 
-        </LinearLayout>
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/reserveBtn"
+            style="@style/Widget.MaterialComponents.Button"
+            android:layout_width="0dp"
+            android:layout_height="50dp"
+            android:text="Reserve Now"
+            android:layout_weight="1"
+            app:backgroundTint="@color/roomio_orange"
+            android:textColor="@color/white"
+            android:textSize="14sp" />
 
     </LinearLayout>
 
-</ScrollView>
+</androidx.constraintlayout.widget.ConstraintLayout>

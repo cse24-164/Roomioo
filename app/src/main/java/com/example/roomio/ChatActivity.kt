@@ -5,15 +5,16 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageButton
-import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
+import android.widget.Toast
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.floatingactionbutton.FloatingActionButton
 import com.google.android.material.textfield.TextInputEditText
+import com.google.firebase.auth.FirebaseAuth
 
 class ChatActivity : AppCompatActivity() {
 
@@ -34,6 +35,30 @@ class ChatActivity : AppCompatActivity() {
 
         initViews()
         setupRecyclerView()
+
+        val landlordId = intent.getStringExtra("landlord_id") ?: ""
+        val landlordName = intent.getStringExtra("landlord_name") ?: ""
+
+        val currentUser = FirebaseAuth.getInstance().currentUser
+        if (currentUser == null) {
+            Toast.makeText(this, "Please log in to chat", Toast.LENGTH_SHORT).show()
+            finish()
+            return
+        }
+
+        val currentUserId = currentUser.uid
+        val chatId = listOf(currentUserId, landlordId)
+            .filter { it.isNotBlank() }
+            .sorted()
+            .joinToString("_")
+
+        if (chatId.isBlank() || landlordId.isBlank()) {
+            Toast.makeText(this, "Cannot open chat: missing contact info", Toast.LENGTH_SHORT).show()
+            finish()
+            return
+        }
+
+        viewModel.initialize(chatId, currentUserId, landlordName, landlordId)
         observeViewModel()
         setupListeners()
     }
@@ -58,7 +83,6 @@ class ChatActivity : AppCompatActivity() {
     private fun observeViewModel() {
         viewModel.messages.observe(this) { messages ->
             adapter.submitList(messages)
-            // Scroll to bottom when new message arrives
             rvMessages.post {
                 if (messages.isNotEmpty()) {
                     rvMessages.smoothScrollToPosition(messages.size - 1)
@@ -109,7 +133,6 @@ class ChatAdapter : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
         val oldSize = messages.size
         messages = newList
         if (newList.size > oldSize) {
-            // Only new items appended — avoid full rebind
             notifyItemRangeInserted(oldSize, newList.size - oldSize)
         } else {
             notifyDataSetChanged()
@@ -160,8 +183,6 @@ class ChatAdapter : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
     }
 
     override fun getItemCount() = messages.size
-
-    // ── ViewHolders ──────────────────────────────────────────────────────────
 
     class DateHeaderViewHolder(view: View) : RecyclerView.ViewHolder(view) {
         private val tvDate: TextView = view.findViewById(R.id.tvDateHeader)

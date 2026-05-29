@@ -99,17 +99,19 @@ class TenantHomeActivity : AppCompatActivity() {
     }
 
     private fun setupRecyclerViews() {
-        featuredAdapter = FeaturedListingAdapter { listing ->
-            openListingDetail(listing.id)
-        }
+        featuredAdapter = FeaturedListingAdapter(
+            onClick = { listing -> openListingDetail(listing.id) },
+            onSave  = { listing -> viewModel.toggleSave(listing) }
+        )
         rvFeatured.layoutManager = LinearLayoutManager(
             this, LinearLayoutManager.HORIZONTAL, false
         )
         rvFeatured.adapter = featuredAdapter
 
-        nearbyAdapter = NearbyListingAdapter { listing ->
-            openListingDetail(listing.id)
-        }
+        nearbyAdapter = NearbyListingAdapter(
+            onClick = { listing -> openListingDetail(listing.id) },
+            onSave  = { listing -> viewModel.toggleSave(listing) }
+        )
         rvNearby.layoutManager = LinearLayoutManager(this)
         rvNearby.adapter = nearbyAdapter
     }
@@ -157,16 +159,16 @@ class TenantHomeActivity : AppCompatActivity() {
         catApartment.setOnClickListener { viewModel.onCategorySelected("Apartment") }
 
         tvSeeAll.setOnClickListener {
-            Toast.makeText(this, "See all featured", Toast.LENGTH_SHORT).show()
+            startActivity(Intent(this, AllListingsActivity::class.java))
         }
         tvSeeAllNearby.setOnClickListener {
-            Toast.makeText(this, "See all nearby", Toast.LENGTH_SHORT).show()
+            startActivity(Intent(this, AllListingsActivity::class.java))
         }
 
         navExplore.setOnClickListener  { /* already here */ }
-        navSaved.setOnClickListener    { Toast.makeText(this, "Saved", Toast.LENGTH_SHORT).show() }
-        navMessages.setOnClickListener { startActivity(Intent(this, ChatActivity::class.java)) }
-        navProfile.setOnClickListener  { Toast.makeText(this, "Profile", Toast.LENGTH_SHORT).show() }
+        navSaved.setOnClickListener    { startActivity(Intent(this, SavedListingsActivity::class.java)) }
+        navMessages.setOnClickListener { startActivity(Intent(this, ConversationsActivity::class.java)) }
+        navProfile.setOnClickListener  { startActivity(Intent(this, TenantProfileActivity::class.java)) }
     }
 
     private fun showFilterSheet() {
@@ -225,7 +227,8 @@ private val TENANT_LISTING_DIFF = object : DiffUtil.ItemCallback<TenantListing>(
 }
 
 class FeaturedListingAdapter(
-    private val onClick: (TenantListing) -> Unit
+    private val onClick: (TenantListing) -> Unit,
+    private val onSave:  (TenantListing) -> Unit
 ) : ListAdapter<TenantListing, FeaturedListingAdapter.ViewHolder>(TENANT_LISTING_DIFF) {
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
@@ -250,6 +253,10 @@ class FeaturedListingAdapter(
             tvLocation.text = item.location
             tvPrice.text    = item.price
 
+            btnFavorite.setImageResource(
+                if (item.isSaved) R.drawable.ic_favorite else R.drawable.ic_favorite_border
+            )
+
             val url = CloudinaryConfig.buildUrl(item.imageUrl, width = 400, height = 260)
             Glide.with(ivImage)
                 .load(url.ifBlank { null })
@@ -260,9 +267,7 @@ class FeaturedListingAdapter(
                 .into(ivImage)
 
             itemView.setOnClickListener { onClick(item) }
-            btnFavorite.setOnClickListener {
-                Toast.makeText(itemView.context, "Saved!", Toast.LENGTH_SHORT).show()
-            }
+            btnFavorite.setOnClickListener { onSave(item) }
         }
     }
 }
@@ -270,7 +275,8 @@ class FeaturedListingAdapter(
 // ─── Nearby Adapter ──────────────────────────────────────────────────────────
 
 class NearbyListingAdapter(
-    private val onClick: (TenantListing) -> Unit
+    private val onClick: (TenantListing) -> Unit,
+    private val onSave:  (TenantListing) -> Unit
 ) : ListAdapter<TenantListing, NearbyListingAdapter.ViewHolder>(TENANT_LISTING_DIFF) {
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
@@ -289,12 +295,17 @@ class NearbyListingAdapter(
         private val tvLocation: TextView = view.findViewById(R.id.tvLocation)
         private val tvPrice: TextView    = view.findViewById(R.id.tvPrice)
         private val tvBadge: TextView    = view.findViewById(R.id.tvBadge)
+        private val btnFavorite: ImageButton = view.findViewById(R.id.btnFavorite)
 
         fun bind(item: TenantListing) {
             tvName.text     = item.name
             tvLocation.text = item.location
             tvPrice.text    = item.price
             tvBadge.text    = item.status
+
+            btnFavorite.setImageResource(
+                if (item.isSaved) R.drawable.ic_favorite else R.drawable.ic_favorite_border
+            )
 
             val url = CloudinaryConfig.buildUrl(item.imageUrl, width = 180, height = 160)
             Glide.with(ivImage)
@@ -306,6 +317,7 @@ class NearbyListingAdapter(
                 .into(ivImage)
 
             itemView.setOnClickListener { onClick(item) }
+            btnFavorite.setOnClickListener { onSave(item) }
         }
     }
 }

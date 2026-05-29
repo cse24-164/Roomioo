@@ -3,18 +3,22 @@ package com.example.roomio
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
+import com.google.firebase.Timestamp
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.FirebaseFirestore
 
 enum class PaymentMethod { CARD, MOBILE_MONEY }
 
 data class PaymentState(
-    val propertyName: String = "Premium Studio Suite",
-    val propertyLocation: String = "University Heights, Gaborone",
-    val checkIn: String = "Aug 15, 2024",
+    val propertyName: String = "",
+    val propertyLocation: String = "",
+    val propertyImageUrl: String = "",
+    val checkIn: String = "To be confirmed",
     val duration: String = "1 Semester (5 Months)",
-    val roomNumber: String = "Block B, 402",
-    val tenantName: String = "Student Name",
-    val studentId: String = "UB-2024-890",
-    val deposit: Double = 2500.00,
+    val roomNumber: String = "To be assigned",
+    val tenantName: String = "Student",
+    val studentId: String = "",
+    val deposit: Double = 0.0,
     val serviceFee: Double = 150.00,
     val selectedPaymentMethod: PaymentMethod = PaymentMethod.CARD,
     val isLoading: Boolean = false,
@@ -29,10 +33,12 @@ data class PaymentState(
 
 class PaymentViewModel : ViewModel() {
 
+    private val db = FirebaseFirestore.getInstance()
+    private val auth = FirebaseAuth.getInstance()
+
     private val _state = MutableLiveData(PaymentState())
     val state: LiveData<PaymentState> = _state
 
-    // Card field states
     private val _cardholderName = MutableLiveData("")
     val cardholderName: LiveData<String> = _cardholderName
 
@@ -45,6 +51,39 @@ class PaymentViewModel : ViewModel() {
     private val _cvv = MutableLiveData("")
     val cvv: LiveData<String> = _cvv
 
+    private var listingId: String = ""
+    private var landlordId: String = ""
+
+    fun loadListingData(
+        listingId: String,
+        listingTitle: String,
+        location: String,
+        deposit: Int,
+        imageUrl: String,
+        landlordId: String
+    ) {
+        this.listingId = listingId
+        this.landlordId = landlordId
+
+        _state.value = _state.value?.copy(
+            propertyName = listingTitle,
+            propertyLocation = location,
+            deposit = deposit.toDouble(),
+            propertyImageUrl = imageUrl
+        )
+
+        // Fetch tenant name from Firestore
+        val uid = auth.currentUser?.uid ?: return
+        db.collection("users").document(uid).get()
+            .addOnSuccessListener { doc ->
+                val name = doc.getString("name") ?: "Student"
+                _state.value = _state.value?.copy(
+                    tenantName = name,
+                    studentId = uid.take(8).uppercase()
+                )
+            }
+    }
+
     fun selectPaymentMethod(method: PaymentMethod) {
         _state.value = _state.value?.copy(selectedPaymentMethod = method)
     }
@@ -54,15 +93,46 @@ class PaymentViewModel : ViewModel() {
     fun onExpiryChanged(value: String) { _expiry.value = formatExpiry(value) }
     fun onCvvChanged(value: String) { _cvv.value = value }
 
-    fun submitPayment(): Boolean {
-        if (!validateInputs()) return false
+    fun submitPayment() {
+        if (!validateInputs()) return
 
-        _state.value = _state.value?.copy(isLoading = true, errorMessage = null)
+        val state = _state.value ?: return
+        val uid = auth.currentUser?.uid
+        if (uid == null) {
+            _state.value = state.copy(errorMessage = "Please log in to continue")
+            return
+        }
 
-        // TODO: Integrate with your payment gateway (Stripe, PayFast, etc.)
-        // Simulate success for now
-        _state.value = _state.value?.copy(isLoading = false, paymentSuccess = true)
-        return true
+        _state.value = state.copy(isLoading = true, errorMessage = null)
+
+        val reservation = hashMapOf(
+            "listingId" to listingId,
+            "listingTitle" to state.propertyName,
+            "listingLocation" to state.propertyLocation,
+            "tenantId" to uid,
+            "tenantName" to state.tenantName,
+            "landlordId" to landlordId,
+            "amount" to state.deposit,
+            "serviceFee" to state.serviceFee,
+            "total" to state.total,
+            "paymentMethod" to state.selectedPaymentMethod.name,
+            "timestamp" to Timestamp.now()
+        )
+
+        db.collection("reservations").add(reservation)
+            .addOnSuccessListener {
+                if (listingId.isNotBlank()) {
+                    db.collection("listings").document(listingId)
+                        .update("isReserved", true)
+                }
+                _state.value = _state.value?.copy(isLoading = false, paymentSuccess = true)
+            }
+            .addOnFailureListener { e ->
+                _state.value = _state.value?.copy(
+                    isLoading = false,
+                    errorMessage = "Payment failed: ${e.message}"
+                )
+            }
     }
 
     private fun validateInputs(): Boolean {

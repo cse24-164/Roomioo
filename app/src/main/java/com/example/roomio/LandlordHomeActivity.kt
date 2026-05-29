@@ -20,6 +20,7 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.floatingactionbutton.FloatingActionButton
+import com.google.firebase.auth.FirebaseAuth
 
 class LandlordHomeActivity : AppCompatActivity() {
 
@@ -51,6 +52,11 @@ class LandlordHomeActivity : AppCompatActivity() {
         setupRecyclerViews()
         observeViewModel()
         setupListeners()
+
+        val uid = FirebaseAuth.getInstance().currentUser?.uid
+        if (uid != null) {
+            viewModel.loadFromFirebase(uid)
+        }
     }
 
     private fun initViews() {
@@ -102,8 +108,7 @@ class LandlordHomeActivity : AppCompatActivity() {
         }
 
         tvViewAll.setOnClickListener {
-            // TODO: Navigate to AllListingsActivity
-            Toast.makeText(this, "View all listings", Toast.LENGTH_SHORT).show()
+            startActivity(Intent(this, AllListingsActivity::class.java))
         }
 
         navDashboard.setOnClickListener { /* already here */ }
@@ -114,7 +119,7 @@ class LandlordHomeActivity : AppCompatActivity() {
             Toast.makeText(this, "Inquiries", Toast.LENGTH_SHORT).show()
         }
         navProfile.setOnClickListener {
-            Toast.makeText(this, "Profile", Toast.LENGTH_SHORT).show()
+            startActivity(Intent(this, LandlordProfileActivity::class.java))
         }
     }
 }

@@ -10,6 +10,9 @@ import com.example.roomio.ListingAlertManager
 import com.example.roomio.data.ListingRepository
 import com.example.roomio.data.Listing
 import com.example.roomio.model.FilterState
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.ListenerRegistration
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Locale
@@ -43,6 +46,8 @@ class TenantHomeViewModel(application: Application) : AndroidViewModel(applicati
     private val repository      = ListingRepository()
     private val prefManager     = FilterPreferencesManager(application)
     private val alertManager    = ListingAlertManager(application)
+    private val db              = FirebaseFirestore.getInstance()
+    private val auth            = FirebaseAuth.getInstance()
 
     private val _state = MutableLiveData(TenantHomeState())
     val state: LiveData<TenantHomeState> = _state
@@ -50,12 +55,12 @@ class TenantHomeViewModel(application: Application) : AndroidViewModel(applicati
     private val _activeFilter = MutableLiveData(FilterState.DEFAULT)
     val activeFilter: LiveData<FilterState> = _activeFilter
 
-    // In-memory source of truth — filtered views are derived from this
     private var allListings: List<TenantListing> = emptyList()
     private var rawListings: List<Listing>        = emptyList()
+    private var savedListingIds: Set<String>      = emptySet()
+    private var savedIdsListener: ListenerRegistration? = null
 
     init {
-        // Load saved preferences then start Firestore listener
         viewModelScope.launch {
             prefManager.filterFlow.collect { savedFilter ->
                 _activeFilter.postValue(savedFilter)
@@ -66,17 +71,37 @@ class TenantHomeViewModel(application: Application) : AndroidViewModel(applicati
 
     fun loadFromFirebase() {
         _state.value = _state.value?.copy(isLoading = true)
+        loadSavedIds()
 
         repository.getAllListings { listings ->
             rawListings = listings
-
-            allListings = listings.map { it.toTenantListing() }
-
-            // Mark all current listings as seen on first load so only future
-            // arrivals trigger notifications
+            allListings = listings.map { it.toTenantListing(savedListingIds) }
             alertManager.markAllSeen(listings)
-
             recomputeDisplayLists()
+        }
+    }
+
+    private fun loadSavedIds() {
+        val uid = auth.currentUser?.uid ?: return
+        savedIdsListener?.remove()
+        savedIdsListener = db.collection("users").document(uid)
+            .collection("savedListings")
+            .addSnapshotListener { snapshot, _ ->
+                if (snapshot == null) return@addSnapshotListener
+                savedListingIds = snapshot.documents.map { it.id }.toSet()
+                allListings = rawListings.map { it.toTenantListing(savedListingIds) }
+                recomputeDisplayLists()
+            }
+    }
+
+    fun toggleSave(listing: TenantListing) {
+        val uid = auth.currentUser?.uid ?: return
+        val ref = db.collection("users").document(uid)
+            .collection("savedListings").document(listing.id)
+        if (listing.isSaved) {
+            ref.delete()
+        } else {
+            ref.set(mapOf("name" to listing.name, "savedAt" to com.google.firebase.Timestamp.now()))
         }
     }
 
@@ -155,7 +180,12 @@ class TenantHomeViewModel(application: Application) : AndroidViewModel(applicati
 
     // ── Helpers ──────────────────────────────────────────────────────────────
 
-    private fun Listing.toTenantListing(): TenantListing {
+    override fun onCleared() {
+        super.onCleared()
+        savedIdsListener?.remove()
+    }
+
+    private fun Listing.toTenantListing(savedIds: Set<String> = emptySet()): TenantListing {
         val category = when {
             title.contains("studio",    ignoreCase = true) -> "Studio"
             title.contains("shared",    ignoreCase = true) -> "Shared"
@@ -172,7 +202,8 @@ class TenantHomeViewModel(application: Application) : AndroidViewModel(applicati
             availabilityDate = availableDate,
             status          = if (isReserved) "RESERVED" else "AVAILABLE",
             category        = category,
-            imageUrl        = imageUrl
+            imageUrl        = imageUrl,
+            isSaved         = id in savedIds
         )
     }
 

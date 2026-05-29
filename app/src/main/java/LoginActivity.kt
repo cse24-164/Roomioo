@@ -12,9 +12,10 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FirebaseFirestore
 
-
 class LoginActivity : AppCompatActivity() {
 
+    private lateinit var tabStudent: TextView
+    private lateinit var tabLandlord: TextView
     private lateinit var btnGoogleSignIn: MaterialButton
     private lateinit var tilEmail: TextInputLayout
     private lateinit var tilPassword: TextInputLayout
@@ -26,21 +27,23 @@ class LoginActivity : AppCompatActivity() {
     private lateinit var tvPrivacyPolicy: TextView
     private lateinit var tvTermsOfService: TextView
 
-
-
     private lateinit var mAuth: FirebaseAuth
+
+    // Tracks which role tab is selected (used for UX hint only — actual role comes from Firestore)
+    private var selectedRole: String = "tenant"
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_login)
 
-        // Init auth before setting click listeners to avoid NPE on fast taps
         mAuth = FirebaseAuth.getInstance()
         initViews()
         setClickListeners()
     }
 
     private fun initViews() {
+        tabStudent = findViewById(R.id.tabStudent)
+        tabLandlord = findViewById(R.id.tabLandlord)
         btnGoogleSignIn = findViewById(R.id.btnGoogleSignIn)
         tilEmail = findViewById(R.id.tilEmail)
         tilPassword = findViewById(R.id.tilPassword)
@@ -54,45 +57,56 @@ class LoginActivity : AppCompatActivity() {
     }
 
     private fun setClickListeners() {
+        tabStudent.setOnClickListener { selectRole("tenant") }
+        tabLandlord.setOnClickListener { selectRole("landlord") }
+
         btnSignIn.setOnClickListener {
             if (validateInputs()) {
-                val email = etEmail.text.toString().trim()
-                val password = etPassword.text.toString()
-                signInWithEmail(email, password)
+                signInWithEmail(
+                    etEmail.text.toString().trim(),
+                    etPassword.text.toString()
+                )
             }
         }
 
         btnGoogleSignIn.setOnClickListener {
-            // TODO: Implement Google Sign-In
             Toast.makeText(this, "Google Sign-In coming soon", Toast.LENGTH_SHORT).show()
         }
 
         tvForgotPassword.setOnClickListener {
-            // TODO: Navigate to ForgotPasswordActivity
-            // startActivity(Intent(this, ForgotPasswordActivity::class.java))
-            Toast.makeText(this, "Forgot password tapped", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Password reset coming soon", Toast.LENGTH_SHORT).show()
         }
 
         tvCreateAccount.setOnClickListener {
-            // TODO: Navigate to RegisterActivity
             startActivity(Intent(this, RegisterActivity::class.java))
         }
 
         tvPrivacyPolicy.setOnClickListener {
-            // TODO: Open privacy policy URL
             Toast.makeText(this, "Privacy Policy", Toast.LENGTH_SHORT).show()
         }
 
         tvTermsOfService.setOnClickListener {
-            // TODO: Open terms of service URL
             Toast.makeText(this, "Terms of Service", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun selectRole(role: String) {
+        selectedRole = role
+        if (role == "tenant") {
+            tabStudent.setBackgroundResource(R.drawable.category_selected_bg)
+            tabStudent.setTextColor(getColor(R.color.white))
+            tabLandlord.setBackgroundResource(android.R.color.transparent)
+            tabLandlord.setTextColor(getColor(R.color.text_gray))
+        } else {
+            tabLandlord.setBackgroundResource(R.drawable.category_selected_bg)
+            tabLandlord.setTextColor(getColor(R.color.white))
+            tabStudent.setBackgroundResource(android.R.color.transparent)
+            tabStudent.setTextColor(getColor(R.color.text_gray))
         }
     }
 
     private fun validateInputs(): Boolean {
         var isValid = true
-
-        // Clear previous errors
         tilEmail.error = null
         tilPassword.error = null
 
@@ -134,7 +148,7 @@ class LoginActivity : AppCompatActivity() {
                         .document(userId)
                         .get()
                         .addOnSuccessListener { document: DocumentSnapshot ->
-                            val role = document.getString("role")
+                            val role = document.getString("role") ?: selectedRole
                             if (role == "landlord") {
                                 startActivity(Intent(this, LandlordHomeActivity::class.java))
                             } else {

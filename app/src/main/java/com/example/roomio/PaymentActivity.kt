@@ -1,16 +1,19 @@
 package com.example.roomio
 
+import android.content.Intent
 import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
 import android.view.View
 import android.widget.ImageButton
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.RadioButton
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
+import com.bumptech.glide.Glide
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.textfield.TextInputEditText
 import com.google.android.material.textfield.TextInputLayout
@@ -19,8 +22,8 @@ class PaymentActivity : AppCompatActivity() {
 
     private val viewModel: PaymentViewModel by viewModels()
 
-    // Views
     private lateinit var btnBack: ImageButton
+    private lateinit var ivPropertyImage: ImageView
     private lateinit var tvPropertyName: TextView
     private lateinit var tvPropertyLocation: TextView
     private lateinit var tvCheckIn: TextView
@@ -33,13 +36,12 @@ class PaymentActivity : AppCompatActivity() {
     private lateinit var tvTotal: TextView
     private lateinit var btnPay: MaterialButton
 
-    // Payment method
     private lateinit var layoutCardOption: LinearLayout
     private lateinit var layoutMobileMoneyOption: LinearLayout
     private lateinit var rbCard: RadioButton
     private lateinit var rbMobileMoney: RadioButton
 
-    // Card fields
+    private lateinit var layoutCardFields: LinearLayout
     private lateinit var tilCardholderName: TextInputLayout
     private lateinit var tilCardNumber: TextInputLayout
     private lateinit var tilExpiry: TextInputLayout
@@ -54,12 +56,24 @@ class PaymentActivity : AppCompatActivity() {
         setContentView(R.layout.activity_payment)
 
         initViews()
+
+        // Load listing data from the intent
+        val listingId = intent.getStringExtra("listing_id") ?: ""
+        val listingTitle = intent.getStringExtra("listing_title") ?: ""
+        val listingLocation = intent.getStringExtra("listing_location") ?: ""
+        val deposit = intent.getIntExtra("listing_deposit", 2500)
+        val imageUrl = intent.getStringExtra("listing_image_url") ?: ""
+        val landlordId = intent.getStringExtra("landlord_id") ?: ""
+
+        viewModel.loadListingData(listingId, listingTitle, listingLocation, deposit, imageUrl, landlordId)
+
         observeViewModel()
         setupListeners()
     }
 
     private fun initViews() {
         btnBack = findViewById(R.id.btnBack)
+        ivPropertyImage = findViewById(R.id.ivPropertyImage)
         tvPropertyName = findViewById(R.id.tvPropertyName)
         tvPropertyLocation = findViewById(R.id.tvPropertyLocation)
         tvCheckIn = findViewById(R.id.tvCheckIn)
@@ -75,6 +89,7 @@ class PaymentActivity : AppCompatActivity() {
         layoutMobileMoneyOption = findViewById(R.id.layoutMobileMoneyOption)
         rbCard = findViewById(R.id.rbCard)
         rbMobileMoney = findViewById(R.id.rbMobileMoney)
+        layoutCardFields = findViewById(R.id.layoutCardFields)
         tilCardholderName = findViewById(R.id.tilCardholderName)
         tilCardNumber = findViewById(R.id.tilCardNumber)
         tilExpiry = findViewById(R.id.tilExpiry)
@@ -93,34 +108,41 @@ class PaymentActivity : AppCompatActivity() {
             tvDuration.text = state.duration
             tvRoomNumber.text = state.roomNumber
             tvTenantName.text = state.tenantName
-            tvStudentId.text = state.studentId
+            tvStudentId.text = state.studentId.ifBlank { "—" }
             tvDeposit.text = state.depositFormatted
             tvServiceFee.text = state.serviceFeeFormatted
             tvTotal.text = state.totalFormatted
             btnPay.text = "🔒  Pay ${state.totalFormatted} Securely"
 
-            // Payment method UI
+            // Load property image
+            val imgUrl = CloudinaryConfig.buildUrl(state.propertyImageUrl, width = 600, height = 280)
+            Glide.with(this)
+                .load(imgUrl.ifBlank { null })
+                .placeholder(R.color.border_gray)
+                .error(R.color.border_gray)
+                .centerCrop()
+                .into(ivPropertyImage)
+
             rbCard.isChecked = state.selectedPaymentMethod == PaymentMethod.CARD
             rbMobileMoney.isChecked = state.selectedPaymentMethod == PaymentMethod.MOBILE_MONEY
+            layoutCardFields.visibility = if (state.selectedPaymentMethod == PaymentMethod.CARD)
+                View.VISIBLE else View.GONE
 
-            // Loading state
             btnPay.isEnabled = !state.isLoading
 
-            // Error
             state.errorMessage?.let {
                 Toast.makeText(this, it, Toast.LENGTH_SHORT).show()
             }
 
-            // Success
             if (state.paymentSuccess) {
-                Toast.makeText(this, "Payment successful!", Toast.LENGTH_LONG).show()
-                // TODO: Navigate to confirmation screen
-                // startActivity(Intent(this, ConfirmationActivity::class.java))
+                Toast.makeText(this, "Reservation confirmed! Payment successful.", Toast.LENGTH_LONG).show()
+                val intent = Intent(this, TenantHomeActivity::class.java)
+                intent.flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+                startActivity(intent)
                 finish()
             }
         }
 
-        // Auto-format card fields
         viewModel.cardNumber.observe(this) { formatted ->
             if (etCardNumber.text.toString() != formatted) {
                 etCardNumber.setText(formatted)
@@ -139,36 +161,17 @@ class PaymentActivity : AppCompatActivity() {
     private fun setupListeners() {
         btnBack.setOnClickListener { finish() }
 
-        layoutCardOption.setOnClickListener {
-            viewModel.selectPaymentMethod(PaymentMethod.CARD)
-        }
-        rbCard.setOnClickListener {
-            viewModel.selectPaymentMethod(PaymentMethod.CARD)
-        }
+        layoutCardOption.setOnClickListener { viewModel.selectPaymentMethod(PaymentMethod.CARD) }
+        rbCard.setOnClickListener { viewModel.selectPaymentMethod(PaymentMethod.CARD) }
+        layoutMobileMoneyOption.setOnClickListener { viewModel.selectPaymentMethod(PaymentMethod.MOBILE_MONEY) }
+        rbMobileMoney.setOnClickListener { viewModel.selectPaymentMethod(PaymentMethod.MOBILE_MONEY) }
 
-        layoutMobileMoneyOption.setOnClickListener {
-            viewModel.selectPaymentMethod(PaymentMethod.MOBILE_MONEY)
-        }
-        rbMobileMoney.setOnClickListener {
-            viewModel.selectPaymentMethod(PaymentMethod.MOBILE_MONEY)
-        }
+        etCardholderName.addTextChangedListener(simpleWatcher { viewModel.onCardholderNameChanged(it) })
+        etCardNumber.addTextChangedListener(simpleWatcher { viewModel.onCardNumberChanged(it) })
+        etExpiry.addTextChangedListener(simpleWatcher { viewModel.onExpiryChanged(it) })
+        etCvv.addTextChangedListener(simpleWatcher { viewModel.onCvvChanged(it) })
 
-        etCardholderName.addTextChangedListener(simpleWatcher {
-            viewModel.onCardholderNameChanged(it)
-        })
-        etCardNumber.addTextChangedListener(simpleWatcher {
-            viewModel.onCardNumberChanged(it)
-        })
-        etExpiry.addTextChangedListener(simpleWatcher {
-            viewModel.onExpiryChanged(it)
-        })
-        etCvv.addTextChangedListener(simpleWatcher {
-            viewModel.onCvvChanged(it)
-        })
-
-        btnPay.setOnClickListener {
-            viewModel.submitPayment()
-        }
+        btnPay.setOnClickListener { viewModel.submitPayment() }
     }
 
     private fun simpleWatcher(onChanged: (String) -> Unit) = object : TextWatcher {

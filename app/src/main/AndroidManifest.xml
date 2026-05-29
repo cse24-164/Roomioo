@@ -43,6 +43,11 @@
         <activity android:name=".TenantHomeActivity" android:exported="false" />
         <activity android:name=".ChatActivity" android:exported="false" />
         <activity android:name=".PaymentActivity" android:exported="false" />
+        <activity android:name=".TenantProfileActivity" android:exported="false" />
+        <activity android:name=".LandlordProfileActivity" android:exported="false" />
+        <activity android:name=".AllListingsActivity" android:exported="false" />
+        <activity android:name=".SavedListingsActivity" android:exported="false" />
+        <activity android:name=".ConversationsActivity" android:exported="false" />
     </application>
 
 </manifest>
